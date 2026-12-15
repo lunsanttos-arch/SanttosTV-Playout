@@ -25,5 +25,5 @@ const hash = file => createHash("sha256").update(fs.readFileSync(file)).digest("
         assert.deepEqual([hash(good), hash(bad)], hashes, "Diagnostic must not alter originals");
         assert(valid.report.file.unchangedDuringTest && invalid.report.file.unchangedDuringTest);
         console.log("VIDEO DIAGNOSTIC: strict/default decoding, error capture, progress time, redaction and unchanged originals verified.");
-    } finally { fs.rmSync(root, { recursive: true, force: true }); }
+    } finally { fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

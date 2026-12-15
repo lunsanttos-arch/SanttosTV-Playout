@@ -170,7 +170,7 @@ try {
         root,
         {
             recursive: true,
-            force: true
+            force: true, maxRetries: 10, retryDelay: 200
         }
     );
 }

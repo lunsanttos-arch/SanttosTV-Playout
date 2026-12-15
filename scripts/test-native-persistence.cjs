@@ -71,7 +71,7 @@ async function evaluate(expression) {
         assert.deepEqual((await evaluate("window.santtosAPI.getTimeline()")).map(entry => entry.id), [candidate.id]);
         console.log("NATIVE PERSISTENCE: real IPC failure with unavailable disk, visible alert, uninterrupted PROGRAM generation/frames, rejected publication without activation and durable retry passed");
     } finally {
-        if (displaced) { fs.rmSync(databaseFolder, { force: true }); fs.renameSync(held, databaseFolder); }
+        if (displaced) { fs.rmSync(databaseFolder, { force: true, maxRetries: 10, retryDelay: 200 }); fs.renameSync(held, databaseFolder); }
         await evaluate(`window.santtosAPI.saveHashtagStyle(${JSON.stringify(style)})`);
         await evaluate("window.santtosAPI.stopNdiFile()");
         await evaluate(`window.santtosAPI.saveTimeline(${JSON.stringify(timeline)})`);

@@ -52,5 +52,5 @@ const profiles = [[320,180,25],[640,360,30000/1001],[1280,720,60]];
         const report = { scenarios:results, requestedUpdates:results.reduce((sum,r)=>sum+r.requested,0) };
         fs.writeFileSync(path.join(os.tmpdir(),"santtos-live-graphics-results.json"),JSON.stringify(report,null,2));
         console.log("LIVE GRAPHICS STRESS: "+JSON.stringify(report));
-    } finally {fs.rmSync(folder,{recursive:true,force:true})}
+    } finally {fs.rmSync(folder,{recursive:true,force:true, maxRetries: 10, retryDelay: 200})}
 })().catch(error=>{console.error(error);process.exitCode=1});

@@ -100,5 +100,5 @@ const { SchedulingWebController } = require("../src/core/scheduling/web-controll
         assert.equal((await fetch(base + "/controller")).status, 200);
         assert.equal((await fetch(base + "/database/santtos-tv.json")).status, 404);
         console.log("CONTROLLER QA: APROVADO — autenticação, rascunho remoto, espaços vazios, substituição e conflito entre operadores.");
-    } finally { controller.stop(); await closePersistence(); fs.rmSync(root, { recursive: true, force: true }); }
+    } finally { controller.stop(); await closePersistence(); fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

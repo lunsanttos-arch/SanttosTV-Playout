@@ -58,5 +58,5 @@ function refreshLibrary(queue, media) {
         assert.equal(db.getTimeline()[0].path, file);
         assert(fs.existsSync(file), "Removing a library entry must not remove one-off originals");
         console.log("Schedule-only files: hidden from library, metadata/QC, daily/weekly/timeline persistence and independent library lifecycle OK.");
-    } finally { await closePersistence(); fs.rmSync(root, { recursive: true, force: true }); }
+    } finally { await closePersistence(); fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

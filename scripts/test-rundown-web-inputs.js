@@ -35,4 +35,4 @@ assert.equal(joined.outPointSeconds-1800,1815);
  assert.equal(db.getWeeklyRundown(2).items.length,2);assert.equal(db.getTimeline()[1].sourceType,'input');
  assert.equal(db.getMedia().length,1,'Web inputs must not become file library entries');
  console.log('RUNDOWN INPUTS: canonical links/headers, duration and clock across midnight, repeated slots, weekly/day/playlist restart persistence passed');
-}finally{await closePersistence();fs.rmSync(root,{recursive:true,force:true});}})().catch(error=>{console.error(error);process.exitCode=1});
+}finally{await closePersistence();fs.rmSync(root,{recursive:true,force:true, maxRetries: 10, retryDelay: 200});}})().catch(error=>{console.error(error);process.exitCode=1});

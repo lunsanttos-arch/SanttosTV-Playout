@@ -103,5 +103,5 @@ async function test(kind, folder) {
         const failures = results.filter(result => result.status === "rejected");
         if (failures.length) throw new AggregateError(failures.map(result => result.reason), "Transport loopback failed");
     }
-    finally { fs.rmSync(folder, { recursive: true, force: true }); }
+    finally { fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

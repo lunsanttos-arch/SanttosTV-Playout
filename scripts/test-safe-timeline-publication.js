@@ -39,5 +39,5 @@ const {JsonStore,flushPersistence,closePersistence}=require('../src/core/persist
   assert.deepEqual(db.getTimeline().map(item=>item.id),['old-air','new-grade'],'Restart restores last complete publication');
   await db.publishTimeline([]);assert.equal(db.getTimeline().length,0);
   console.log('SAFE PUBLICATION: real atomic writer, ACK barrier, concurrent edits blocked, real disk failure preserves queue, retry/restart and explicit clear passed');
- }finally{release?.();JsonStore.prototype.flush=originalFlush;await closePersistence();fs.rmSync(root,{recursive:true,force:true});}
+ }finally{release?.();JsonStore.prototype.flush=originalFlush;await closePersistence();fs.rmSync(root,{recursive:true,force:true, maxRetries: 10, retryDelay: 200});}
 })().catch(error=>{console.error(error);process.exitCode=1});

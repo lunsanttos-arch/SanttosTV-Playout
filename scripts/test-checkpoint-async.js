@@ -8,4 +8,4 @@ await assert.rejects(async()=>recovery.saveAsync({itemId:'latest',positionSecond
 fs.writeFileSync(recovery.file,'broken');const restored=new PlayoutRecovery(root);assert.equal(restored.state.positionSeconds,99);await restored.saveAsync({itemId:'latest',positionSeconds:100,playing:false});assert.equal(JSON.parse(fs.readFileSync(restored.file+'.bak')).positionSeconds,99);
 await restored.captureNativeAsync({itemId:'latest',positionSeconds:120,state:'ENDED'});assert.equal(new PlayoutRecovery(root).state.ended,true);assert.equal(new PlayoutRecovery(root).state.playing,false);
 console.log('ASYNC CHECKPOINT: bounded coalescing, pause persistence, flush, invalid values and corrupt-primary recovery passed');
-}finally{await closePersistence();fs.rmSync(root,{recursive:true,force:true})}})().catch(error=>{console.error(error);process.exitCode=1});
+}finally{await closePersistence();fs.rmSync(root,{recursive:true,force:true, maxRetries: 10, retryDelay: 200})}})().catch(error=>{console.error(error);process.exitCode=1});
