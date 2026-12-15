@@ -49,6 +49,8 @@ async function decode(ffmpeg, file, videoIndex, duration, strict) {
             cleanup(); if (stderr) log(stderr);
             resolve({ mode: strict ? "strict-current-validator" : "default-decoder-without-stop-on-first-error",
                 exitCode, signal, timedOut, frames, lastMediaSeconds, progressEnd,
+                // Same rule as the quality worker: FFmpeg 6.1+ may log a decode error and still exit 0 under -xerror.
+                failed: exitCode !== 0 || Boolean(signal) || timedOut || !frames || (strict && logLines > 0),
                 elapsedSeconds: (Date.now() - started) / 1000, logLines, messages,
                 omittedLogLines: Math.max(0, logLines - messages.length) });
         });
@@ -87,7 +89,7 @@ async function diagnose(file, outputFolder = path.resolve("diagnosticos")) {
     const destination = path.join(outputFolder, `diagnostico-video-${Date.now()}.json`);
     await fs.promises.writeFile(destination, JSON.stringify(report, null, 2), { flag: "wx" });
     console.log(`Relatório criado: ${destination}`);
-    console.log(`Estrito: código ${strict.exitCode}, ${strict.frames} quadros. Completo: código ${tolerant.exitCode}, ${tolerant.frames} quadros.`);
+    console.log(`Estrito: ${strict.failed ? "FALHOU" : "ok"} (código ${strict.exitCode}), ${strict.frames} quadros. Completo: código ${tolerant.exitCode}, ${tolerant.frames} quadros.`);
     return { destination, report };
 }
 if (require.main === module) {

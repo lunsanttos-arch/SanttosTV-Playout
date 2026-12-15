@@ -11,11 +11,23 @@ const {
     "../src/core/media/server-media"
 );
 
+// On Windows, files on C: are local by policy and never use the server cache.
+// The fixture "server" must therefore live on another drive (CI: RUNNER_TEMP on D:).
+function fixtureBase() {
+    const candidates = [os.tmpdir(), process.env.RUNNER_TEMP, path.join(__dirname, "..", "build")]
+        .filter(Boolean);
+    if (process.platform !== "win32") return candidates[0];
+    const base = candidates.find(candidate => !/^c:/i.test(path.resolve(candidate)));
+    if (!base) throw Error("test-server-media no Windows precisa de uma pasta fora do disco C: (defina RUNNER_TEMP ou rode o repositório em outro disco).");
+    fs.mkdirSync(base, { recursive: true });
+    return base;
+}
+
 (async () => {
     const root =
         fs.mkdtempSync(
             path.join(
-                os.tmpdir(),
+                fixtureBase(),
                 "santtos-server-media-"
             )
         );
@@ -223,7 +235,7 @@ const {
             root,
             {
                 recursive: true,
-                force: true
+                force: true, maxRetries: 10, retryDelay: 200
             }
         );
     }

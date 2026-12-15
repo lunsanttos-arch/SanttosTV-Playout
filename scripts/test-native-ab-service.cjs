@@ -104,6 +104,6 @@ async function connect(port, page) {
         renderer?.ws.close(); host?.ws.close();
         generator?.kill(); server.close(); server.closeAllConnections();
         if (generator && generator.exitCode === null) await new Promise(resolve => generator.once("exit", resolve));
-        fs.rmSync(folder, { recursive: true, force: true });
+        fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
     }
 })().catch(error => { console.error(error); process.exitCode = 1; });

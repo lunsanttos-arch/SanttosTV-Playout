@@ -57,5 +57,5 @@ const run = args => execFileSync(ffmpeg, ["-hide_banner", "-loglevel", "error", 
             assert(peak <= .9 && peak > 0);
         }
         console.log("AUDIO LEVELING: 26 dB source difference normalized to -23 LUFS, peak protection, mono/stereo sample count, 44.1/48k impulse alignment, silent and bypass paths passed");
-    } finally { fs.rmSync(root, { recursive: true, force: true }); }
+    } finally { fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

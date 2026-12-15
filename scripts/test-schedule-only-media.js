@@ -5,7 +5,8 @@ const { closePersistence, flushPersistence } = require("../src/core/persistence/
 const ts = require("typescript");
 // Run the real renderer reconciliation against the queue restored from disk.
 function refreshLibrary(queue, media) {
-    const source = fs.readFileSync(path.join(__dirname, "../src/renderer/src/App.tsx"), "utf8");
+    // Windows checkouts may use CRLF; the slice markers below are written with LF.
+    const source = fs.readFileSync(path.join(__dirname, "../src/renderer/src/App.tsx"), "utf8").replace(/\r\n/g, "\n");
     const middle = source.indexOf("const mediaById = new Map(\n            media.map");
     const start = source.lastIndexOf("useEffect(() => {", middle);
     const end = source.indexOf("}, [media]);", middle) + "}, [media]);".length;
@@ -58,5 +59,5 @@ function refreshLibrary(queue, media) {
         assert.equal(db.getTimeline()[0].path, file);
         assert(fs.existsSync(file), "Removing a library entry must not remove one-off originals");
         console.log("Schedule-only files: hidden from library, metadata/QC, daily/weekly/timeline persistence and independent library lifecycle OK.");
-    } finally { await closePersistence(); fs.rmSync(root, { recursive: true, force: true }); }
+    } finally { await closePersistence(); fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

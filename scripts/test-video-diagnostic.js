@@ -15,15 +15,15 @@ const hash = file => createHash("sha256").update(fs.readFileSync(file)).digest("
         const bytes = fs.readFileSync(good), offset = Math.floor(bytes.length * .65); bytes.fill(0, offset, offset + 4096); fs.writeFileSync(bad, bytes);
         const hashes = [hash(good), hash(bad)];
         const valid = await diagnose(good, output), invalid = await diagnose(bad, output);
-        assert.equal(valid.report.strict.exitCode, 0); assert.equal(valid.report.strict.frames, 100);
+        assert.equal(valid.report.strict.exitCode, 0); assert.equal(valid.report.strict.failed, false); assert.equal(valid.report.strict.frames, 100);
         assert.equal(valid.report.tolerant.exitCode, 0); assert.equal(valid.report.tolerant.progressEnd, true);
         assert(valid.report.tolerant.lastMediaSeconds >= 3.9);
-        assert.notEqual(invalid.report.strict.exitCode, 0);
+        assert.equal(invalid.report.strict.failed, true);
         assert(invalid.report.tolerant.frames > invalid.report.strict.frames);
         assert(invalid.report.strict.messages.length > 0);
         assert(!fs.readFileSync(invalid.destination, "utf8").includes(root), "Report must omit local paths");
         assert.deepEqual([hash(good), hash(bad)], hashes, "Diagnostic must not alter originals");
         assert(valid.report.file.unchangedDuringTest && invalid.report.file.unchangedDuringTest);
         console.log("VIDEO DIAGNOSTIC: strict/default decoding, error capture, progress time, redaction and unchanged originals verified.");
-    } finally { fs.rmSync(root, { recursive: true, force: true }); }
+    } finally { fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

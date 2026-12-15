@@ -34,5 +34,5 @@ for (const patch of [{ frames: 61100 }, { expected: NaN }, { progressEnd: false 
         assert.equal(q.loudness.status, "measured"); assert.equal(q.sha256.length, 64);
         assert(!q.blockedFingerprint); await queue.validate(media); await queue.assertPlayable(media[0]);
         console.log("QUALITY RECOVERY: supplied report boundaries, real empty H.264 access unit, old rejection migration, measured audio and warning approval passed.");
-    } finally { await queue?.stop(); fs.rmSync(root, { recursive: true, force: true }); }
+    } finally { await queue?.stop(); fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

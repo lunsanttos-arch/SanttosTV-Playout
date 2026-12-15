@@ -110,7 +110,7 @@ async function main() {
     } finally {
         source?.stop();
         if (!sender.killed) sender.kill();
-        fs.rmSync(root, { recursive: true, force: true });
+        fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
     }
 
     if (stderr.trim()) {
