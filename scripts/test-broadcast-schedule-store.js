@@ -31,4 +31,4 @@ const {flushPersistence,closePersistence}=require('../src/core/persistence/json-
  // Removing media must block timing instead of shrinking the predecessor to zero.
  db.removeMedia(source.id);const unavailable=db.getDailyRundown('2026-10-16');assert.equal(unavailable.startAt,null);assert.equal(unavailable.endAt,null);
  console.log('SCHEDULE STORE: derived dates, previous-day edit propagation, file/live/web metadata persistence and missing predecessor media fail closed passed');
- }finally{await closePersistence();fs.rmSync(root,{recursive:true,force:true})}})().catch(e=>{console.error(e);process.exitCode=1});
+ }finally{await closePersistence();fs.rmSync(root,{recursive:true,force:true, maxRetries: 10, retryDelay: 200})}})().catch(e=>{console.error(e);process.exitCode=1});

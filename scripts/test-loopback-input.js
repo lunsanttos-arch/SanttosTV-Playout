@@ -29,5 +29,5 @@ const { remoteInputArgs } = require("../src/core/playout/remote-input");
         assert.equal(proxyRequests, 1, "Loopback media must not be sent to an inherited external proxy");
         assert(!remoteInputArgs("https://example.com/live.m3u8").includes("-http_proxy"), "Public sources retain their configured proxy route");
         console.log("LOOPBACK INPUT: reproduced proxy 403, local FFmpeg playback succeeds without forwarding loopback traffic; public proxy settings preserved");
-    } finally { origin.close(); origin.closeAllConnections(); proxy.close(); proxy.closeAllConnections(); fs.rmSync(folder,{recursive:true,force:true}); }
+    } finally { origin.close(); origin.closeAllConnections(); proxy.close(); proxy.closeAllConnections(); fs.rmSync(folder,{recursive:true,force:true, maxRetries: 10, retryDelay: 200}); }
 })().catch(error => { console.error(error); process.exitCode=1; });

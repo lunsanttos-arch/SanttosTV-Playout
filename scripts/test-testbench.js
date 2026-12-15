@@ -60,5 +60,5 @@ try {
 
     console.log("TESTBENCH QA: APROVADO — dados separados e NDI bloqueado por padrao.");
 } finally {
-    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }

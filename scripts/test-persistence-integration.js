@@ -97,6 +97,6 @@ const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
     } finally {
         controller?.stop(); backup?.stop();
         await closePersistence();
-        fs.rmSync(root, { recursive: true, force: true });
+        fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
     }
 })().catch(error => { console.error(error); process.exitCode = 1; });

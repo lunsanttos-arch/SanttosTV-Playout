@@ -69,5 +69,5 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
         await until(`(async()=>{const s=(await window.santtosAPI.getNdiStatus()).playout;return s.state==='PLAYING'&&s.itemId===${JSON.stringify(item.rundownItemId)}})()`);
         assert(!(await evaluate('window.santtosAPI.getMedia()')).some(item => item.path === first || item.path === second));
         console.log('Explorer → Programação: native file drop, import, existing media, replacement metadata, ordered multi-file insertion, empty list and undo OK.');
-    } finally { ws.close(); fs.rmSync(folder, { recursive: true, force: true }); }
+    } finally { ws.close(); fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

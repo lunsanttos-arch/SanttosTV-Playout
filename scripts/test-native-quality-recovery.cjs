@@ -36,5 +36,5 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
         assert(command.includes("-xerror")); assert(command.includes("-err_detect explode"));
         await call("stopNdiFile");
         console.log("Native recovery: one-off approved with warning, actual PROGRAM plays recovered H.264 and advances; next normal decoder retains strict flags.");
-    } finally { ws.close(); fs.rmSync(folder, { recursive: true, force: true }); }
+    } finally { ws.close(); fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

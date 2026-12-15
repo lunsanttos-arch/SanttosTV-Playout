@@ -28,4 +28,4 @@ try{
  queue.enqueue({id:'missing',path:path.join(root,'gone.mp4')});await done(); // Unknown IDs never spawn jobs.
  queue.enqueue(media[0]);await queue.stop();assert.equal(queue.running,null);assert.equal(queue.pending.size,0);
  console.log('MEDIA QUALITY: real full video/audio decode, damaged middle rejected, SHA256, one job, no duplicate, approval invalidated by change, rejected recheck cannot bypass and corrected file approval passed');
-}finally{await queue?.stop();fs.rmSync(root,{recursive:true,force:true})}})().catch(e=>{console.error(e);process.exitCode=1});
+}finally{await queue?.stop();fs.rmSync(root,{recursive:true,force:true, maxRetries: 10, retryDelay: 200})}})().catch(e=>{console.error(e);process.exitCode=1});

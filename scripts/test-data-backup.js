@@ -24,4 +24,4 @@ const {DataBackupManager,DataBackupService,applyPendingRestore,decodeBackup,FILE
  manager.stage(exported);fs.writeFileSync(path.join(data,FILES[0]),'partial corrupt write');fs.writeFileSync(path.join(data,'data-restore-journal.json'),'{"version":1}');assert(applyPendingRestore(data));assert.deepEqual(JSON.parse(fs.readFileSync(path.join(data,FILES[0]))),original);
  const service=new DataBackupService(data,'1.0.0');assert((await service.run('status')).settings.keep===5);await service.run('create');service.stop();
  console.log('DATA BACKUP: allowlist, no videos/cache, retention, optional storage failure, checksum/schema rejection, stopped recovery, rollback journal and background worker passed');
-}finally{fs.rmSync(root,{recursive:true,force:true})}})().catch(error=>{console.error(error);process.exitCode=1});
+}finally{fs.rmSync(root,{recursive:true,force:true, maxRetries: 10, retryDelay: 200})}})().catch(error=>{console.error(error);process.exitCode=1});

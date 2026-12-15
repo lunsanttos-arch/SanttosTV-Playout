@@ -11,7 +11,10 @@ async function evaluate(expression) {
     ws.send(JSON.stringify({ id, method: "Runtime.evaluate", params: { expression, awaitPromise: true, returnByValue: true } }));
     try {
         const reply = await Promise.race([response, new Promise((_, reject) => { timer = setTimeout(() => reject(Error("Persistence QA CDP timeout")), 10000); })]);
-        if (reply.error || reply.result?.exceptionDetails) throw Error("Electron persistence API failed");
+        if (reply.error || reply.result?.exceptionDetails) {
+            const details = reply.error?.message || reply.result.exceptionDetails.exception?.description || reply.result.exceptionDetails.text;
+            throw Error(`Electron persistence API failed: ${String(expression).slice(0, 120)} -> ${details}`);
+        }
         return reply.result.result.value;
     } finally { clearTimeout(timer); pending.delete(id); }
 }
@@ -57,17 +60,21 @@ async function evaluate(expression) {
         await evaluate("window.santtosAPI.stopNdiFile()");
         fs.renameSync(databaseFolder, held); displaced = true;
         fs.writeFileSync(databaseFolder, "QA: unavailable database directory");
-        const applyFailed = await evaluate(`window.santtosAPI.applyNativeRundown(${JSON.stringify([item])})`);
-        assert.equal(applyFailed.ok, false, "Applying must not claim success without durable persistence");
-        assert.equal(applyFailed.applied, true, "The response must disclose the actual in-memory change");
-        assert.equal(applyFailed.persisted, false);
-        assert.match(applyFailed.error, /memória/);
+        // Durable publication: the candidate is written first and activated only after the ACK,
+        // so a disk failure rejects the apply and PROGRAM keeps the previous queue.
+        const candidate = { ...item, id: "persistence-candidate" };
+        const applyFailed = await evaluate(`window.santtosAPI.applyNativeRundown(${JSON.stringify([candidate])}).then(() => ({ rejected: false }), error => ({ rejected: true, message: String(error?.message || error) }))`);
+        assert.equal(applyFailed.rejected, true, "Applying must not claim success without durable persistence");
+        assert(applyFailed.message, "The operator must see why the apply failed");
+        const queueAfterFailure = await evaluate("window.santtosAPI.getTimeline()");
+        assert.deepEqual(queueAfterFailure.map(entry => entry.id), [item.id], "A rejected publication must not activate the candidate queue");
         fs.unlinkSync(databaseFolder); fs.renameSync(held, databaseFolder); displaced = false;
-        const applyRetried = await evaluate(`window.santtosAPI.applyNativeRundown(${JSON.stringify([item])})`);
+        const applyRetried = await evaluate(`window.santtosAPI.applyNativeRundown(${JSON.stringify([candidate])})`);
         assert.equal(applyRetried.ok, true); assert.equal(applyRetried.persisted, true);
-        console.log("NATIVE PERSISTENCE: real IPC failure with unavailable disk, visible alert, uninterrupted PROGRAM generation/frames and durable retry passed");
+        assert.deepEqual((await evaluate("window.santtosAPI.getTimeline()")).map(entry => entry.id), [candidate.id]);
+        console.log("NATIVE PERSISTENCE: real IPC failure with unavailable disk, visible alert, uninterrupted PROGRAM generation/frames, rejected publication without activation and durable retry passed");
     } finally {
-        if (displaced) { fs.rmSync(databaseFolder, { force: true }); fs.renameSync(held, databaseFolder); }
+        if (displaced) { fs.rmSync(databaseFolder, { force: true, maxRetries: 10, retryDelay: 200 }); fs.renameSync(held, databaseFolder); }
         await evaluate(`window.santtosAPI.saveHashtagStyle(${JSON.stringify(style)})`);
         await evaluate("window.santtosAPI.stopNdiFile()");
         await evaluate(`window.santtosAPI.saveTimeline(${JSON.stringify(timeline)})`);

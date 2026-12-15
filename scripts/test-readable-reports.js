@@ -76,5 +76,5 @@ const reports = require("../src/core/reporting/playout-report");
         assert.equal(reports.getReportFolder(), path.dirname(htmlPath));
         await reports.listReportFiles();
         console.log("REPORT QA: APROVADO — HTML legível, XLSX válido e compatibilidade XML.");
-    } finally { await closePersistence(); fs.rmSync(root, { recursive: true, force: true }); }
+    } finally { await closePersistence(); fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

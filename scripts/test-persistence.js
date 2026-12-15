@@ -117,6 +117,6 @@ const read = file => JSON.parse(fs.readFileSync(file, "utf8"));
     } finally {
         for (const pacer of pacers) pacer.stop();
         await Promise.all(stores.map(store => store.close()));
-        fs.rmSync(root, { recursive: true, force: true });
+        fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
     }
 })().catch(error => { console.error(error); process.exitCode = 1; });

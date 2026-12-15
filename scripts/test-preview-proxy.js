@@ -53,7 +53,7 @@ async function main() {
         );
         console.log("PREVIEW PROXY QA: APROVADO — H.264/AAC, cache e acesso controlado.");
     } finally {
-        fs.rmSync(root, { recursive: true, force: true });
+        fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
     }
 }
 

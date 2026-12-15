@@ -213,5 +213,5 @@ try {
 
     console.log("NDI AUDIO QA: APROVADO — PCM dinâmico 44.1/48 kHz, mono/stereo, cortes e contrato do sender.");
 } finally {
-    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }

@@ -8,7 +8,38 @@ const ffmpeg = require("../src/core/media/runtime-paths").resolveMediaRuntime("f
 const font = ["C:/Windows/Fonts/arial.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"].find(fs.existsSync);
 assert(font, "A readable test font is required");
 const profiles = [[320,180,25],[640,360,30000/1001],[1280,720,60]];
+// Windows keeps logo.png open while FFmpeg loops it: replacing it can fail
+// transiently. The swap must retry without throwing and the newest image wins.
+async function lockedReplacementRetries() {
+    const gc = new LiveGraphics({ blankPng: Buffer.from("blank") });
+    const realRename = fs.renameSync; let locked = 3;
+    fs.renameSync = (...args) => {
+        if (args[1] === gc.logoFile && locked-- > 0) throw Object.assign(Error("EPERM: operation not permitted, rename"), { code: "EPERM" });
+        return realRename(...args);
+    };
+    try {
+        assert.doesNotThrow(() => gc.image(Buffer.from("first")));
+        gc.image(Buffer.from("newest"));
+        for (let n = 0; n < 100 && fs.existsSync(gc.logoFile + ".next"); n++) await new Promise(resolve => setTimeout(resolve, 10));
+        assert.equal(fs.readFileSync(gc.logoFile, "utf8"), "newest");
+        assert.equal(gc.snapshot().errors, 0);
+    } finally { fs.renameSync = realRename; gc.stop(); }
+    // A logo that stays open (FFmpeg reopening it every frame) never allows the
+    // rename; the swap must fall back to rewriting the file in place.
+    const held = new LiveGraphics({ blankPng: Buffer.from("blank") });
+    fs.renameSync = (...args) => {
+        if (args[1] === held.logoFile) throw Object.assign(Error("EPERM: operation not permitted, rename"), { code: "EPERM" });
+        return realRename(...args);
+    };
+    try {
+        held.image(Buffer.from("held-newest"));
+        for (let n = 0; n < 100 && fs.existsSync(held.logoFile + ".next"); n++) await new Promise(resolve => setTimeout(resolve, 10));
+        assert.equal(fs.readFileSync(held.logoFile, "utf8"), "held-newest");
+        assert.equal(held.snapshot().errors, 0, JSON.stringify(held.snapshot().errorReasons));
+    } finally { fs.renameSync = realRename; held.stop(); }
+}
 (async () => {
+    await lockedReplacementRetries();
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), "santtos-gc-stress-"));
     const results = [];
     try {
@@ -44,7 +75,7 @@ const profiles = [[320,180,25],[640,360,30000/1001],[1280,720,60]];
             const code=await new Promise((resolve,reject)=>{child.once("error",reject);child.once("close",resolve)});
             clearTimeout(timeout);
             const status=gc.snapshot();gc.stop();assembler.stop();
-            assert.equal(code,0,stderr);assert.equal(status.errors,0,stderr);assert(burst&&lit>10&&dark>10,"Both logo states must actually reach video pixels");
+            assert.equal(code,0,stderr);assert.equal(status.errors,0,`${JSON.stringify(status.errorReasons)}\n${stderr.slice(-1500)}`);assert(burst&&lit>10&&dark>10,"Both logo states must actually reach video pixels");
             assert(Math.abs(count-Math.ceil(8*fps))<=1,`Lost PROGRAM frames: ${count}`);
             assert(maxGap<250,`Live graphics stalled video for ${maxGap.toFixed(1)}ms`);
             results.push({width,height,fps,frames:count,requested,commands:status.commands,maxFrameGapMs:Number(maxGap.toFixed(1)),errors:status.errors});
@@ -52,5 +83,5 @@ const profiles = [[320,180,25],[640,360,30000/1001],[1280,720,60]];
         const report = { scenarios:results, requestedUpdates:results.reduce((sum,r)=>sum+r.requested,0) };
         fs.writeFileSync(path.join(os.tmpdir(),"santtos-live-graphics-results.json"),JSON.stringify(report,null,2));
         console.log("LIVE GRAPHICS STRESS: "+JSON.stringify(report));
-    } finally {fs.rmSync(folder,{recursive:true,force:true})}
+    } finally {fs.rmSync(folder,{recursive:true,force:true, maxRetries: 10, retryDelay: 200})}
 })().catch(error=>{console.error(error);process.exitCode=1});

@@ -37,7 +37,7 @@ try {
     console.log("RECOVERY QA: passed restart, pause, corrupt checkpoint fallback and validation");
 } finally {
     await closePersistence();
-    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }
 
 })().catch(error => { console.error(error); process.exitCode = 1; });

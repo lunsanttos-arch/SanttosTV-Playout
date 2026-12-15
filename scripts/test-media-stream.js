@@ -67,7 +67,7 @@ async function main() {
         assert.equal(forbidden.body.toString(), "Midia nao autorizada ou ausente");
         console.log("MEDIA STREAM QA: APROVADO — Range, seek, HEAD e isolamento.");
     } finally {
-        fs.rmSync(root, { recursive: true, force: true });
+        fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
     }
 }
 

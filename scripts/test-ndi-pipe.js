@@ -85,7 +85,7 @@ async function main() {
     } finally {
         source?.stop();
         await new Promise(resolve => server.close(resolve));
-        fs.rmSync(root, { recursive: true, force: true });
+        fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
     }
 }
 main().catch(error => {

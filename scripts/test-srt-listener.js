@@ -19,5 +19,5 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   finally { clearTimeout(finishTimer); }
   const info=JSON.parse(execFileSync(resolveMediaRuntime('ffprobe'),['-v','error','-show_streams','-show_format','-of','json',file],{encoding:'utf8'}));assert(info.streams.some(s=>s.codec_name==='h264'));assert(info.streams.some(s=>s.codec_name==='aac'));assert(Number(info.format.duration)>2);
   console.log('SRT LISTENER: eight seconds waiting for late vMix caller, bounded initial A/V, same encoder PID and H.264/AAC received passed');
- }finally{clearInterval(timer);output.stop();receiver?.kill('SIGKILL');fs.rmSync(folder,{recursive:true,force:true});}
+ }finally{clearInterval(timer);output.stop();receiver?.kill('SIGKILL');fs.rmSync(folder,{recursive:true,force:true, maxRetries: 10, retryDelay: 200});}
 })().catch(error=>{console.error(error);process.exitCode=1;});

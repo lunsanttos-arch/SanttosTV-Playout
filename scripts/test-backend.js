@@ -323,7 +323,7 @@ async function main() {
 
     } finally {
         await closePersistence();
-        fs.rmSync(tempRoot, { recursive: true, force: true });
+        fs.rmSync(tempRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
     }
 }
 
