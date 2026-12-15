@@ -24,6 +24,19 @@ async function lockedReplacementRetries() {
         assert.equal(fs.readFileSync(gc.logoFile, "utf8"), "newest");
         assert.equal(gc.snapshot().errors, 0);
     } finally { fs.renameSync = realRename; gc.stop(); }
+    // A logo that stays open (FFmpeg reopening it every frame) never allows the
+    // rename; the swap must fall back to rewriting the file in place.
+    const held = new LiveGraphics({ blankPng: Buffer.from("blank") });
+    fs.renameSync = (...args) => {
+        if (args[1] === held.logoFile) throw Object.assign(Error("EPERM: operation not permitted, rename"), { code: "EPERM" });
+        return realRename(...args);
+    };
+    try {
+        held.image(Buffer.from("held-newest"));
+        for (let n = 0; n < 100 && fs.existsSync(held.logoFile + ".next"); n++) await new Promise(resolve => setTimeout(resolve, 10));
+        assert.equal(fs.readFileSync(held.logoFile, "utf8"), "held-newest");
+        assert.equal(held.snapshot().errors, 0, JSON.stringify(held.snapshot().errorReasons));
+    } finally { fs.renameSync = realRename; held.stop(); }
 }
 (async () => {
     await lockedReplacementRetries();
@@ -62,7 +75,7 @@ async function lockedReplacementRetries() {
             const code=await new Promise((resolve,reject)=>{child.once("error",reject);child.once("close",resolve)});
             clearTimeout(timeout);
             const status=gc.snapshot();gc.stop();assembler.stop();
-            assert.equal(code,0,stderr);assert.equal(status.errors,0,stderr);assert(burst&&lit>10&&dark>10,"Both logo states must actually reach video pixels");
+            assert.equal(code,0,stderr);assert.equal(status.errors,0,`${JSON.stringify(status.errorReasons)}\n${stderr.slice(-1500)}`);assert(burst&&lit>10&&dark>10,"Both logo states must actually reach video pixels");
             assert(Math.abs(count-Math.ceil(8*fps))<=1,`Lost PROGRAM frames: ${count}`);
             assert(maxGap<250,`Live graphics stalled video for ${maxGap.toFixed(1)}ms`);
             results.push({width,height,fps,frames:count,requested,commands:status.commands,maxFrameGapMs:Number(maxGap.toFixed(1)),errors:status.errors});
