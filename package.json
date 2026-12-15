@@ -196,6 +196,10 @@
         "brace-expansion": "2.1.7"
       }
     },
-    "uuid": "11.1.1"
+    "uuid": "11.1.1",
+    "tar": "8.1.9",
+    "exceljs": {
+      "unzipper": "0.12.5"
+    }
   }
 }

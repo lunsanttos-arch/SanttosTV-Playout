@@ -30,7 +30,8 @@ const fingerprint=stat=>`${stat.size}:${stat.mtimeMs}:${stat.ino}`;
   function finish(error){if(completed)return;completed=true;clearInterval(timer);clearTimeout(deadline);if(error){const target=child;if(target.exitCode===null&&target.signalCode===null){target.kill();const kill=setTimeout(()=>target.kill('SIGKILL'),1000);kill.unref();target.once('close',()=>clearTimeout(kill));}reject(error)}else resolve({frames,stderr,progressEnd,lastSeconds,logOverflow});}
   child.stdout.on('data',chunk=>{lastProgress=Date.now();tail+=chunk.toString();const lines=tail.split(/\r?\n/);tail=lines.pop();for(const line of lines){if(line.startsWith('frame='))frames=Math.max(frames,Number(line.slice(6))||0);if(line==='progress=end')progressEnd=true;if(line.startsWith('out_time_us=')){lastSeconds=Number(line.slice(12))/1000000;progress(phase,lastSeconds,workerData.duration);}}});
   child.stderr.on('data',chunk=>{const next=stderr+chunk.toString();if(next.length>4000)logOverflow=true;stderr=next.slice(-4000);});
-  child.on('error',finish);child.on('close',(code,signal)=>finish(canceled?Error('Análise cancelada.'):code!==0||signal||!frames?Error(stderr||'O arquivo não entregou vídeo até o fim da análise.'):null));
+  child.on('error',finish);// FFmpeg 6.1+ can log a decoder error and still exit 0 despite -xerror, so in strict mode any error-level output rejects the pass.
+  child.on('close',(code,signal)=>finish(canceled?Error('Análise cancelada.'):code!==0||signal||!frames||(strict&&stderr.trim())?Error(stderr||'O arquivo não entregou vídeo até o fim da análise.'):null));
  }); }
  let decoded, recovery=null;
  try { decoded=await decode(true); } catch (strictError) {
