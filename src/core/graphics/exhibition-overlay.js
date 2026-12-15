@@ -234,6 +234,7 @@ function buildExhibitionDrawtext(
 
 module.exports = {
     LABELS,
+    DEFAULT_EXHIBITION_STYLE,
     normalizeExhibitionStyle,
     getExhibitionOverlay,
     buildExhibitionDrawtext
