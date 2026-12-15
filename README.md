@@ -75,6 +75,17 @@ O QA automatizado inclui testes de seguranca, dados, frontend e stress de
 fumaca. Ele nao substitui os testes de video, audio, sincronismo, NDI e
 recuperacao de falha na bancada de transmissao.
 
+## Santtos broadcast suite
+
+Open-source tools for small TV stations, maintained by
+[@lunsanttos-arch](https://github.com/lunsanttos-arch):
+
+- [SanTTos Playout](https://github.com/lunsanttos-arch/santtostv-playout): TV playout and automation (Windows)
+- [Santtos Intercom](https://github.com/lunsanttos-arch/Santtos-Intercom): production intercom (browser, Windows, Android, iPhone)
+- [TVReporterSRT](https://github.com/lunsanttos-arch/TVReporterSRT) and [TVReporterSRT-Android](https://github.com/lunsanttos-arch/TVReporterSRT-Android): live SRT contribution from phones
+- [Santtos Virtual Cable](https://github.com/lunsanttos-arch/Santtos-Virtual-Cable): low-latency virtual audio cable (Windows)
+- [SanttosSignage](https://github.com/lunsanttos-arch/SanttosSignage): digital signage player (Android TV)
+
 ## Contribuindo
 
 Veja [CONTRIBUTING.md](CONTRIBUTING.md), o [Codigo de Conduta](CODE_OF_CONDUCT.md)
