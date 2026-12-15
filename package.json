@@ -5,6 +5,15 @@
   "main": "src/main/main.js",
   "author": "Santtos TV",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lunsanttos-arch/santtostv-playout.git"
+  },
+  "bugs": {
+    "url": "https://github.com/lunsanttos-arch/santtostv-playout/issues"
+  },
+  "homepage": "https://github.com/lunsanttos-arch/santtostv-playout#readme",
+  "keywords": ["playout", "broadcast", "tv-automation", "ndi", "ffmpeg", "electron", "srt"],
   "private": true,
   "scripts": {
     "dev": "concurrently \"vite\" \"wait-on http://localhost:5173 && electron .\"",
