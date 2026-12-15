@@ -196,12 +196,6 @@ function registerTrustedHandle(channel, listener) {
     });
 }
 
-function registerTrustedOn(channel, listener) {
-    ipcMain.on(channel, (event, ...args) => {
-
-        return listener(event, ...args);
-    });
-}
 
 
 const FONT_FILES = {
@@ -278,7 +272,6 @@ const inputPrebuffer =
 
 let ndiReady = false;
 let ndiDevNullSink = false;
-let ndiFrameBusy = false;
 let ndiLastError = "";
 let ndiRestartTimer = null;
 let ndiRestartFailures = 0;
@@ -1482,8 +1475,7 @@ function registerIpcHandlers() {
     registerTrustedHandle("operation:save", async (_event, patch) => {
         try {
             if (patch?.fillerMediaId && !getMedia().some(item => item.id === patch.fillerMediaId && Number(item.duration)>0)) throw Error("Escolha um vídeo cadastrado para contingência.");
-            if (typeof patch?.startOnLogin === "boolean" && patch.startOnLogin !==
-                (process.platform === "win32" && app.isPackaged ? operationSettings.value.startOnLogin : operationSettings.value.startOnLogin)) {
+            if (typeof patch?.startOnLogin === "boolean" && patch.startOnLogin !== operationSettings.value.startOnLogin) {
                 if (process.platform !== "win32" || !app.isPackaged) throw Error("Início automático está disponível no aplicativo instalado no Windows.");
                 await app.setLoginItemSettings({ openAtLogin: patch.startOnLogin, path: process.execPath });
             }
@@ -2400,53 +2392,6 @@ function registerIpcHandlers() {
             publishTimeline(timelineItems)
     );
 
-    registerTrustedOn(
-        "ndi:frame",
-        (_event, frameData) => {
-            if (isTestBench) return;
-            if (
-                nativePlaybackActive ||
-                !ndiProcess ||
-                !ndiProcess.stdin ||
-                ndiProcess.stdin.destroyed ||
-                !ndiReady ||
-                ndiFrameBusy
-            ) {
-                return;
-            }
-
-            if (!(frameData instanceof Uint8Array) ||
-                frameData.byteLength !== activeOutputProfile.frameSize) return;
-            const frameBuffer = Buffer.from(frameData);
-
-            if (
-                frameBuffer.length !==
-                activeOutputProfile.frameSize
-            ) {
-                console.warn(
-                    `Frame NDI ignorado: ${frameBuffer.length} bytes recebidos, ${activeOutputProfile.frameSize} esperados.`
-                );
-                return;
-            }
-
-            ndiFrameBusy = true;
-
-            ndiProcess.stdin.write(
-                frameBuffer,
-                (error) => {
-                    ndiFrameBusy = false;
-
-                    if (error) {
-                        console.error(
-                            "Erro ao enviar frame para o engine NDI:",
-                            error
-                        );
-                    }
-                }
-            );
-        }
-    );
-
     registerTrustedHandle(
         "media:select",
         async () => {
@@ -2853,7 +2798,6 @@ function startNdiSender() {
         profileSignature(activeOutputProfile);
 
     ndiReady = false;
-    ndiFrameBusy = false;
     ndiLastError = "";
 
     if (!desired.ndiEnabled) {
@@ -2998,7 +2942,6 @@ function startNdiSender() {
             videoPipeWriter.reset();
 
             ndiReady = false;
-            ndiFrameBusy = false;
             ndiAudioReady = false;
             ndiAudioNativeActive = false;
             ndiAudioPipe = "";
@@ -3010,7 +2953,6 @@ function startNdiSender() {
         processRef.stdin.on(
             "error",
             (error) => {
-                ndiFrameBusy = false;
                 console.error(
                     "Erro no canal de frames NDI:",
                     error
@@ -3155,7 +3097,6 @@ function stopNdiSender({
 
     if (stopProgram) stopNativePlayback({ engineAction });
 
-    ndiFrameBusy = false;
     ndiReady = false;
     ndiDevNullSink = false;
     ndiAudioReady = false;

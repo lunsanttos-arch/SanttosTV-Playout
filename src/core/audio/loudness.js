@@ -35,4 +35,4 @@ function buildAudioLevelFilter({ enabled = true, loudness, sampleRate = 48000, c
     return `${base},aformat=channel_layouts=${channels === 1 ? "mono" : "stereo"},${level},aresample=192000,alimiter=limit=0.841395:attack=5:release=80:level=false:latency=true,aresample=${rate}`;
 }
 
-module.exports = { TARGET_LUFS, ANALYSIS_VERSION, parseLoudness, buildAudioLevelFilter };
+module.exports = { parseLoudness, buildAudioLevelFilter };

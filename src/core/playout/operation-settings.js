@@ -11,4 +11,4 @@ class OperationSettings {
   if(save){this.store??=openJsonStore(this.file,()=>this.value);this.store.replace(next);}
   return next;}
 }
-module.exports={OperationSettings,DEFAULTS};
+module.exports={OperationSettings};

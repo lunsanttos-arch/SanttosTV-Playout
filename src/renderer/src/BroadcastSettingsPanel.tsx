@@ -43,7 +43,7 @@ interface HashtagStyle {
     shadowY: number;
 }
 
-interface OutputSettings {
+export interface OutputSettings {
     resolution: string;
     fps: string;
     scanMode: "progressive" | "interlaced";
@@ -161,10 +161,8 @@ export default function BroadcastSettingsPanel({
     }, [exhibitionStyle]);
 
     useEffect(() => {
-        const api = (window as any).santtosAPI;
-
-        api.getSettings()
-            .then((settings: any) => {
+        window.santtosAPI.getSettings()
+            .then((settings) => {
                 setOutput(
                     settings.output ??
                         DEFAULT_OUTPUT
@@ -291,9 +289,8 @@ export default function BroadcastSettingsPanel({
         setIsSaving(true);
 
         try {
-            const api = (window as any).santtosAPI;
             const result =
-                await api.saveOutputSettings(
+                await window.santtosAPI.saveOutputSettings(
                     output
                 );
 

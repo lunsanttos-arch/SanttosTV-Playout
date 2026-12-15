@@ -20,14 +20,6 @@ const {
 
 const INPUT_PREVIEW_SCHEME = "santtos-input";
 
-function inputPreviewUrl(inputId) {
-    if (typeof inputId !== "string" || !inputId.trim()) {
-        return "";
-    }
-
-    return `${INPUT_PREVIEW_SCHEME}://preview/${encodeURIComponent(inputId.trim())}`;
-}
-
 function previewInputId(rawUrl) {
     try {
         const parsed = new URL(rawUrl);
@@ -400,7 +392,5 @@ async function serveWebInputPreview(
 
 module.exports = {
     INPUT_PREVIEW_SCHEME,
-    inputPreviewUrl,
-    previewInputId,
     serveWebInputPreview
 };

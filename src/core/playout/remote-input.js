@@ -223,7 +223,6 @@ function remoteInputArgs(
 
 module.exports = {
     DEFAULT_BROWSER_USER_AGENT,
-    normalizeProtocolHint,
     isRemoteInputUrl,
     isHttpInput,
     isHlsInput,

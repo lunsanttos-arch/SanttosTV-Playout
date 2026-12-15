@@ -300,8 +300,6 @@ app.whenReady().then(async () => {
         ipcMain.on("program:monitor-ack", (event, channel) => {
             if (isTrustedIpcSender(event) && ["playout:preview-frame", "playout:audio-pcm"].includes(channel)) service.monitorAck(channel);
         });
-        // PROGRAM accepts frames only from its decoders, never from a renderer canvas.
-        ipcMain.on("ndi:frame", () => {});
         protocol.handle(MEDIA_SCHEME, async request => serveImportedVideo(request, await service.call("service:media"), approvedPreviewPaths));
         protocol.handle(INPUT_PREVIEW_SCHEME, async request => serveWebInputPreview(request, await service.call("service:inputs"), { ffmpegPath: resolveMediaRuntime("ffmpeg") }));
         session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));

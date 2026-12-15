@@ -69,7 +69,6 @@ class ProgramServiceClient extends EventEmitter {
             this.pending.set(id, { resolve, reject, timer }); this.child.postMessage({ type: "command", id, channel, args });
         });
     }
-    notify(channel, args) { this.child?.postMessage({ type: "notify", channel, args }); }
     monitorAck(channel) { this.child?.postMessage({ type: "event-ack", channel }); }
     resetMonitor() { this.child?.postMessage({ type: "event-reset" }); }
     async close() {

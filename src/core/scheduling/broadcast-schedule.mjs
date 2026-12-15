@@ -1,11 +1,11 @@
 /** Calendar dates are local to the master; elapsed durations are absolute milliseconds. */
-export const ALIGNMENT_TOLERANCE_SECONDS = 180;
+const ALIGNMENT_TOLERANCE_SECONDS = 180;
 export function previousDate(date) {
     const value = new Date(`${date}T12:00:00`);
     value.setDate(value.getDate() - 1);
     return localDate(value);
 }
-export function localDate(value) {
+function localDate(value) {
     return `${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`;
 }
 export function clipSeconds(item) {
@@ -16,12 +16,12 @@ export function clipSeconds(item) {
     if (!Number.isFinite(end) || end <= start || item.loop) return null;
     return end - start;
 }
-export function durationSeconds(items) {
+function durationSeconds(items) {
     let total = 0;
     for (const item of items) { const length = clipSeconds(item); if (length === null) return null; total += length; }
     return total;
 }
-export function clockDuration(seconds) {
+function clockDuration(seconds) {
     const total = Math.ceil(Math.abs(seconds));
     return `${String(Math.floor(total/3600)).padStart(2,'0')}:${String(Math.floor(total/60)%60).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`;
 }
@@ -37,7 +37,7 @@ export function scheduleBounds(date, startTime, items, previous = null, startAtO
         previousUpdatedAt: linked ? previous.updatedAt ?? null : null
     };
 }
-export function alignmentMessage(delta) {
+function alignmentMessage(delta) {
     if (Math.abs(delta) < .001) return 'Grades alinhadas.';
     return `${delta > 0 ? 'Faltam' : 'Sobram'} ${clockDuration(delta)} para alinhar as duas grades.`;
 }

@@ -460,12 +460,6 @@ contextBridge.exposeInMainWorld(
                 "report:reset-folder"
             ),
 
-        sendNdiFrame: (frameData) =>
-            ipcRenderer.send(
-                "ndi:frame",
-                frameData
-            ),
-
         getMediaFileUrl: (
             filePath
         ) =>

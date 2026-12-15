@@ -1212,6 +1212,5 @@ class ServerMediaManager {
 }
 
 module.exports = {
-    ServerMediaManager,
-    DEFAULT_SETTINGS
+    ServerMediaManager
 };

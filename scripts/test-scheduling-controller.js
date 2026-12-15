@@ -61,6 +61,14 @@ const { SchedulingWebController } = require("../src/core/scheduling/web-controll
         const cookie = login.headers.get("set-cookie").split(";")[0];
         assert(login.headers.get("set-cookie").includes("HttpOnly"));
         const headers = { Cookie: cookie, "Content-Type": "application/json" };
+        // DNS rebinding: a page under an attacker domain must not reach the API, even with a session.
+        const rebound = await new Promise((resolve, reject) => require("node:http").get({ host: "127.0.0.1", port: status.port,
+            path: "/api/media", headers: { Host: `attacker.example:${status.port}`, Cookie: cookie } }, res => { res.resume(); resolve(res.statusCode); }).on("error", reject));
+        assert.equal(rebound, 421);
+        // UTF-8 characters split between request chunks keep their bytes.
+        const accented = Buffer.from(JSON.stringify({ title: "Programação" }));
+        const split = accented.indexOf(Buffer.from("ç")) + 1;
+        assert.equal((await controller.body([accented.subarray(0, split), accented.subarray(split)])).title, "Programação");
         assert.equal((await fetch(base + '/api/web-inputs')).status,401);
         assert.equal((await fetch(base + '/api/media/analysis')).status,401);
         controller.getWebInputs=()=>[{id:'live',name:'Input cadastrado',url:'https://example.test/live.m3u8'}];

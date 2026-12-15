@@ -142,9 +142,6 @@ function destinationSignature(profile, kind) {
 }
 
 module.exports = {
-    FPS_RATIONALS,
-    PIXEL_FORMATS,
-    parseResolution,
     outputProfile,
     profileSignature, mediaProfileSignature, mergeOutputRoutes, destinationSignature
 };

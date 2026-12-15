@@ -417,6 +417,5 @@ class InputPrebufferManager {
 
 module.exports = {
     InputPrebufferManager,
-    normalizeEngine,
     prebufferKey
 };
