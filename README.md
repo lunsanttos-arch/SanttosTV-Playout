@@ -1,11 +1,22 @@
 # Santtos TV Automation
 
+[![QA](https://github.com/lunsanttos-arch/santtostv-playout/actions/workflows/qa.yml/badge.svg)](https://github.com/lunsanttos-arch/santtostv-playout/actions/workflows/qa.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Sistema de automacao e playout local para Windows, com interface Electron,
 biblioteca de midias, timeline, roteiro diario, FFmpeg e saida NDI.
 
+> **English summary:** SanTTos Playout is an open-source (MIT) TV playout and
+> broadcast automation system for Windows, built with Electron, React and
+> FFmpeg. It provides a media library, timeline and daily rundown scheduling,
+> NDI/OMT/SRT outputs, crash recovery and an automated QA and stress-test
+> suite. It aims to give small and community TV stations a free alternative
+> to commercial playout servers. Status: alpha / release candidate, not yet
+> certified for unattended 24/7 broadcast.
+
 ## Situacao do projeto
 
-Versao npm atual: 0.2.0. Ainda e um **alpha para ensaios**, nao uma versao
+Versao npm atual: 0.3.0-rc.1. Ainda e um **alpha para ensaios**, nao uma versao
 homologada para transmissao ininterrupta.
 
 - Banco atual: JSON persistido em `app.getPath("userData")/database/santtos-tv.json`.
@@ -63,3 +74,14 @@ quando a pasta de dados do usuario ainda nao possui banco.
 O QA automatizado inclui testes de seguranca, dados, frontend e stress de
 fumaca. Ele nao substitui os testes de video, audio, sincronismo, NDI e
 recuperacao de falha na bancada de transmissao.
+
+## Contribuindo
+
+Veja [CONTRIBUTING.md](CONTRIBUTING.md), o [Codigo de Conduta](CODE_OF_CONDUCT.md)
+e a [politica de seguranca](SECURITY.md).
+
+## Licenca
+
+Codigo-fonte sob a [licenca MIT](LICENSE). Componentes de terceiros (FFmpeg,
+runtime NDI, OMT e dependencias npm) mantem suas proprias licencas; veja
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
