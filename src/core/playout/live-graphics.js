@@ -58,7 +58,21 @@ class LiveGraphics {
     image(buffer) {
         if (this.closed) return;
         fs.writeFileSync(this.logoFile + ".next", buffer);
-        fs.renameSync(this.logoFile + ".next", this.logoFile);
+        this.imageAttempts = 0;
+        this.replaceImage();
+    }
+    // FFmpeg (-loop 1) reopens logo.png for every frame. On Windows, replacing a
+    // file that is open fails briefly with EPERM/EACCES/EBUSY, so retry without
+    // blocking the caller; the newest .next always wins.
+    replaceImage() {
+        clearTimeout(this.imageTimer); this.imageTimer = null;
+        if (this.closed) return;
+        try { fs.renameSync(this.logoFile + ".next", this.logoFile); }
+        catch (error) {
+            if (error.code === "ENOENT") return;
+            if (!["EPERM", "EACCES", "EBUSY"].includes(error.code) || ++this.imageAttempts > 200) { this.errors++; return; }
+            this.imageTimer = setTimeout(() => this.replaceImage(), 10);
+        }
     }
     snapshot() { return { commands: this.commands, errors: this.errors, pending: this.pending.size }; }
     logo(enabled) { this.command("overlay@program_logo", "enable", enabled ? "1" : "0"); }
@@ -76,7 +90,7 @@ class LiveGraphics {
     }
     stop() {
         if (this.closed) return;
-        this.closed = true; clearTimeout(this.ackTimer); clearTimeout(this.timer); this.pending.clear();
+        this.closed = true; clearTimeout(this.ackTimer); clearTimeout(this.timer); clearTimeout(this.imageTimer); this.pending.clear();
         if (this.onReply) this.child?.stderr.off("data", this.onReply);
         const cleanup = () => fs.rm(this.folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }, () => {});
         if (this.child && this.child.exitCode === null && this.child.signalCode === null) this.child.once("close", cleanup);

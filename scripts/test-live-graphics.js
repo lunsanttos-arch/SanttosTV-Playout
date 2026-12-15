@@ -8,7 +8,25 @@ const ffmpeg = require("../src/core/media/runtime-paths").resolveMediaRuntime("f
 const font = ["C:/Windows/Fonts/arial.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"].find(fs.existsSync);
 assert(font, "A readable test font is required");
 const profiles = [[320,180,25],[640,360,30000/1001],[1280,720,60]];
+// Windows keeps logo.png open while FFmpeg loops it: replacing it can fail
+// transiently. The swap must retry without throwing and the newest image wins.
+async function lockedReplacementRetries() {
+    const gc = new LiveGraphics({ blankPng: Buffer.from("blank") });
+    const realRename = fs.renameSync; let locked = 3;
+    fs.renameSync = (...args) => {
+        if (args[1] === gc.logoFile && locked-- > 0) throw Object.assign(Error("EPERM: operation not permitted, rename"), { code: "EPERM" });
+        return realRename(...args);
+    };
+    try {
+        assert.doesNotThrow(() => gc.image(Buffer.from("first")));
+        gc.image(Buffer.from("newest"));
+        for (let n = 0; n < 100 && fs.existsSync(gc.logoFile + ".next"); n++) await new Promise(resolve => setTimeout(resolve, 10));
+        assert.equal(fs.readFileSync(gc.logoFile, "utf8"), "newest");
+        assert.equal(gc.snapshot().errors, 0);
+    } finally { fs.renameSync = realRename; gc.stop(); }
+}
 (async () => {
+    await lockedReplacementRetries();
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), "santtos-gc-stress-"));
     const results = [];
     try {
