@@ -5,7 +5,8 @@ const { closePersistence, flushPersistence } = require("../src/core/persistence/
 const ts = require("typescript");
 // Run the real renderer reconciliation against the queue restored from disk.
 function refreshLibrary(queue, media) {
-    const source = fs.readFileSync(path.join(__dirname, "../src/renderer/src/App.tsx"), "utf8");
+    // Windows checkouts may use CRLF; the slice markers below are written with LF.
+    const source = fs.readFileSync(path.join(__dirname, "../src/renderer/src/App.tsx"), "utf8").replace(/\r\n/g, "\n");
     const middle = source.indexOf("const mediaById = new Map(\n            media.map");
     const start = source.lastIndexOf("useEffect(() => {", middle);
     const end = source.indexOf("}, [media]);", middle) + "}, [media]);".length;
