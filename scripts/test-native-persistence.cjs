@@ -11,7 +11,10 @@ async function evaluate(expression) {
     ws.send(JSON.stringify({ id, method: "Runtime.evaluate", params: { expression, awaitPromise: true, returnByValue: true } }));
     try {
         const reply = await Promise.race([response, new Promise((_, reject) => { timer = setTimeout(() => reject(Error("Persistence QA CDP timeout")), 10000); })]);
-        if (reply.error || reply.result?.exceptionDetails) throw Error("Electron persistence API failed");
+        if (reply.error || reply.result?.exceptionDetails) {
+            const details = reply.error?.message || reply.result.exceptionDetails.exception?.description || reply.result.exceptionDetails.text;
+            throw Error(`Electron persistence API failed: ${String(expression).slice(0, 120)} -> ${details}`);
+        }
         return reply.result.result.value;
     } finally { clearTimeout(timer); pending.delete(id); }
 }
