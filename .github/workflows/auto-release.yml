@@ -1,0 +1,81 @@
+name: Automatic Windows release
+# Every change merged into main that passes "Santtos TV QA" becomes a release.
+# Installed copies of Santtos find it, download it in the background and ask
+# the operator before installing (src/main/app-updater.js).
+on:
+  workflow_run:
+    workflows: ["Santtos TV QA"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: auto-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Skip superseded commits
+        id: current
+        shell: pwsh
+        run: |
+          $head = gh api "repos/$env:GITHUB_REPOSITORY/commits/main" --jq .sha
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot read main.' }
+          # A newer commit has its own QA run and release; never publish older code with a newer number.
+          "publish=$(($head -eq $env:SOURCE_SHA).ToString().ToLower())" >> $env:GITHUB_OUTPUT
+      - name: Assign release version
+        if: steps.current.outputs.publish == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $base = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($base -notmatch '^(\d+)\.(\d+)\.') { throw "Unexpected package version: $base" }
+          # The run number only grows, so every release is newer than the last one.
+          $version = "$($Matches[1]).$($Matches[2]).$env:GITHUB_RUN_NUMBER"
+          npm.cmd version $version --no-git-tag-version --allow-same-version
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot set release version.' }
+          "RELEASE_VERSION=$version" >> $env:GITHUB_ENV
+      - name: Build complete Windows installer
+        if: steps.current.outputs.publish == 'true'
+        shell: pwsh
+        run: ./scripts/build-windows-installer.ps1
+      - name: Install and exercise the actual candidate
+        if: steps.current.outputs.publish == 'true'
+        run: node scripts/test-installed-windows.cjs
+      - name: Publish release with update feed
+        if: steps.current.outputs.publish == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installer = "build/Santtos-Playout-Setup-$env:RELEASE_VERSION.exe"
+          $feed = Get-Content build/latest.yml -Raw
+          if ($feed -notmatch "(?m)^version: $([regex]::Escape($env:RELEASE_VERSION))$" -or $feed -notmatch [regex]::Escape("Santtos-Playout-Setup-$env:RELEASE_VERSION.exe")) {
+            throw 'latest.yml does not describe this installer.'
+          }
+          $files = @($installer, "$installer.blockmap", 'build/latest.yml') + @(Get-ChildItem "build/release-$env:RELEASE_VERSION" -File | ForEach-Object { $_.FullName } | Where-Object { $_ -notlike '*.exe' })
+          foreach ($file in $files) { if (-not (Test-Path $file)) { throw "Missing release file: $file" } }
+          $notes = Join-Path $env:RUNNER_TEMP 'notes.md'
+          @"
+          Atualização automática do SanTTos Playout para Windows x64.
+
+          Os computadores com o SanTTos instalado baixam esta versão sozinhos e mostram um aviso no canto da tela. A instalação só acontece quando o operador clica em "Instalar e reiniciar" ou quando fecha o programa.
+
+          Commit: $env:SOURCE_SHA
+          Build: https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID
+          "@ | Set-Content $notes -Encoding utf8
+          gh release create "v$env:RELEASE_VERSION" @files --repo $env:GITHUB_REPOSITORY --target $env:SOURCE_SHA --latest --title "SanTTos Playout $env:RELEASE_VERSION" --notes-file $notes
+          if ($LASTEXITCODE -ne 0) { throw 'Publication failed; existing releases are never overwritten.' }

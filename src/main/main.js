@@ -9,6 +9,7 @@ const { MEDIA_SCHEME, serveImportedVideo } = require("../core/media/media-protoc
 const { INPUT_PREVIEW_SCHEME, serveWebInputPreview } = require("../core/media/web-input-preview");
 const { resolveMediaRuntime } = require("../core/media/runtime-paths");
 const { ProcessWatchdog } = require("../core/playout/process-watchdog");
+const { AppUpdateManager } = require("./app-updater");
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 // The confidence monitor must keep scheduling PCM/JPEG while covered or minimized.
 app.commandLine.appendSwitch("disable-renderer-backgrounding");
@@ -18,7 +19,7 @@ if (process.platform === "win32") app.setAppUserModelId("com.santtos.tvautomatio
 const testBenchConfig = configureTestBench(app), isTestBench = testBenchConfig.enabled, isNdiTestBench = testBenchConfig.ndiEnabled;
 const isDevelopment = !app.isPackaged;
 let mainWindow = null, service = null, controller = null, uiRecoveryTimer = null, watchdog = null;
-let shuttingDown = false, quitCompleted = false;
+let shuttingDown = false, quitCompleted = false, updates = null, installUpdateOnQuit = false;
 const approvedPreviewPaths = new Set();
 protocol.registerSchemesAsPrivileged([MEDIA_SCHEME, INPUT_PREVIEW_SCHEME].map(scheme => ({ scheme,
     privileges: { standard: true, secure: true, stream: true, supportFetchAPI: scheme === INPUT_PREVIEW_SCHEME } })));
@@ -262,6 +263,36 @@ async function hostCall(action, args) {
     if (action === "loginSettings") { app.setLoginItemSettings(args); return true; }
     throw Error("Ação de host indisponível.");
 }
+function startAppUpdates() {
+    // Only the installed Windows build has a GitHub release feed to follow.
+    if (!app.isPackaged || process.platform !== "win32" || isTestBench) return;
+    updates = new AppUpdateManager({
+        updater: require("electron-updater").autoUpdater,
+        onStatus: status => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("app-update:status", status); }
+    });
+    updates.start();
+}
+function registerAppUpdateHandlers() {
+    ipcMain.handle("app-update:status", event => {
+        if (!isTrustedIpcSender(event)) throw Error("Origem IPC nao autorizada.");
+        return updates?.status() ?? { state: "disabled", version: null, percent: null, error: null };
+    });
+    ipcMain.handle("app-update:install", async event => {
+        if (!isTrustedIpcSender(event)) throw Error("Origem IPC nao autorizada.");
+        const status = updates?.status();
+        if (status?.state !== "ready" || shuttingDown) return { ok: false };
+        const { response } = await dialog.showMessageBox(mainWindow, {
+            type: "warning", buttons: ["Instalar e reiniciar", "Depois"], defaultId: 1, cancelId: 1,
+            title: "Atualizar o SanTTos Playout",
+            message: `Instalar a versão ${status.version} agora?`,
+            detail: "O PROGRAM vai parar durante a instalação e o SanTTos abre de novo sozinho em seguida. Se preferir, a atualização é instalada quando você fechar o programa."
+        });
+        if (response !== 0) return { ok: false, canceled: true };
+        installUpdateOnQuit = true;
+        app.quit();
+        return { ok: true };
+    });
+}
 const locked = app.requestSingleInstanceLock();
 if (!locked) app.quit();
 app.on("second-instance", () => { if (mainWindow && !mainWindow.isDestroyed()) { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.focus(); } });
@@ -286,7 +317,7 @@ app.whenReady().then(async () => {
             }
         });
         service.on("fault", message => console.error(message));
-        service.on("relaunch", () => app.relaunch()); service.on("request-quit", () => app.quit());
+        service.on("relaunch", () => { updates?.keepCurrentVersionOnQuit(); app.relaunch(); }); service.on("request-quit", () => app.quit());
         const unwrap = async (channel, args) => { const result = await service.call(channel, args); if (result.ok === false) throw Error(result.error); return result.rundown; };
         controller = new SchedulingWebController({ distFolder: path.join(__dirname, "../../dist"),
             getAnalysisStatus: () => service.call("media:analysis-status"), getWebInputs: () => service.call("service:inputs"),
@@ -303,16 +334,22 @@ app.whenReady().then(async () => {
         protocol.handle(MEDIA_SCHEME, async request => serveImportedVideo(request, await service.call("service:media"), approvedPreviewPaths));
         protocol.handle(INPUT_PREVIEW_SCHEME, async request => serveWebInputPreview(request, await service.call("service:inputs"), { ffmpegPath: resolveMediaRuntime("ffmpeg") }));
         session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-        configureWatchdog((await service.call("operation:get")).settings); createWindow();
+        registerAppUpdateHandlers();
+        configureWatchdog((await service.call("operation:get")).settings); createWindow(); startAppUpdates();
         app.on("activate", () => { if (!mainWindow && !shuttingDown) createWindow(); });
     } catch (error) { console.error("Falha fatal ao iniciar:", error); dialog.showErrorBox("SanTTos — inicialização bloqueada", error.message); app.exit(1); }
 });
 app.on("before-quit", async event => {
     if (quitCompleted) return; event.preventDefault(); if (shuttingDown) return;
-    shuttingDown = true; clearTimeout(uiRecoveryTimer); controller?.stop(); watchdog?.stop();
+    shuttingDown = true; clearTimeout(uiRecoveryTimer); controller?.stop(); watchdog?.stop(); updates?.stop();
     try { await service?.close(); }
     catch (error) { console.error("Falha ao encerrar o serviço PROGRAM:", error); }
-    finally { quitCompleted = true; app.quit(); }
+    finally {
+        quitCompleted = true;
+        // PROGRAM is closed; only now may the installer replace the application files.
+        if (installUpdateOnQuit && !updates?.install()) app.relaunch();
+        app.quit();
+    }
 });
 app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
 module.exports = { get programService() { return service; } };
