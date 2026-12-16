@@ -19,6 +19,8 @@ import ProgramAudioMeters from "./ProgramAudioMeters";
 import NativeProgramPreview from "./NativeProgramPreview";
 import TimelineHashtagInput from "./TimelineHashtagInput";
 import MediaAnalysisProgress from "./MediaAnalysisProgress";
+import AppUpdateNotice from "./AppUpdateNotice";
+import type { AppUpdateStatus } from "./AppUpdateNotice";
 import type { NativeAudioStatus } from "./ProgramAudioMeters";
 import { buildTimelineForecast, buildPlannedSchedule, buildFreezeCountdown, describeForecastEntry, formatEstimatedClock } from "./timeline-forecast";
 import type { PlannedScheduleBlocker } from "./timeline-forecast";
@@ -416,6 +418,9 @@ declare global {
                 inputs?: WebInput[];
                 error?: string;
             }>;
+            getAppUpdateStatus: () => Promise<AppUpdateStatus>;
+            installAppUpdate: () => Promise<{ ok: boolean; canceled?: boolean }>;
+            onAppUpdateStatus: (callback: (status: AppUpdateStatus) => void) => () => void;
             getControllerStatus: () => Promise<{ enabled: boolean; addresses: string[]; pin: string; port: number }>;
             setControllerEnabled: (enabled: boolean) => Promise<{ enabled: boolean; addresses: string[]; pin: string; port: number }>;
             getReportFiles: () => Promise<{ ok: boolean; files: { date: string; name: string }[] }>;
@@ -974,6 +979,7 @@ export default function App() {
     return (
         <div className="app-shell">
             {persistenceError && <div className="persistence-error" role="alert">{persistenceError}</div>}
+            <AppUpdateNotice />
             <header className="topbar">
                 <div className="brand">
                     <div className="brand-lockup">

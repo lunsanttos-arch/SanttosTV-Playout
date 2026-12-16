@@ -62,6 +62,14 @@ do SDK e do contrato de licenca do aplicativo. Leia
 https://docs.ndi.video/all/developing-with-ndi/sdk/software-distribution
 antes de distribuir a DLL ou um instalador contendo-a.
 
+## Atualizacao automatica
+
+Cada mudanca no `main` que passa na QA vira uma release no GitHub
+(`.github/workflows/auto-release.yml`). O SanTTos instalado baixa a versao
+nova em segundo plano, mostra um aviso no canto da tela e so instala quando o
+operador clica em "Instalar e reiniciar" ou fecha o programa. Detalhes em
+[docs/ATUALIZACAO-AUTOMATICA.md](docs/ATUALIZACAO-AUTOMATICA.md).
+
 ## Operacao e recuperacao
 
 Antes de instalar na maquina do ar, faca copia do banco, biblioteca e historico
