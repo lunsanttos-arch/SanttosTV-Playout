@@ -28,7 +28,11 @@ const {resolveMediaRuntime}=require('../src/core/media/runtime-paths');
   const decoder=processes.find(match=>Number(match[1])===activePid&&Number(match[2])===pid&&/(?:\/| )ffmpeg(?: |$)/.test(match[3])&&match[3].includes(source.path));assert(decoder,'Only the current disposable decoder may be suspended');suspended=Number(decoder[1]);process.kill(suspended,'SIGSTOP');
   let recovered=false,finished=false;
   for(let i=0;i<240;i++){const state=(await evaluate('window.santtosAPI.getNdiStatus()')).playout;if(state.itemId===items[4].id&&state.state==='PLAYING')recovered=true;if(recovered&&state.state==='IDLE'){finished=true;break}await wait(100)}assert(recovered&&finished,'Frame watchdog must skip the stalled file without an operator action');
-  const report=JSON.parse(fs.readFileSync(path.join(process.env.SANTTOS_QA_USERDATA,'reporting','playout-report-state.json'),'utf8')).entries.filter(entry=>entry.occurrenceId?.startsWith(prefix));
+  // Report entries are written by the asynchronous persistence worker; IDLE can be
+  // observed before the final EXECUTADO entry reaches disk, so wait for it.
+  const reportFile=path.join(process.env.SANTTOS_QA_USERDATA,'reporting','playout-report-state.json');let report=[];
+  for(let i=0;i<100;i++){try{report=JSON.parse(fs.readFileSync(reportFile,'utf8')).entries.filter(entry=>entry.occurrenceId?.startsWith(prefix))}catch{}if(report.filter(entry=>entry.status==='PULADO_POR_ERRO').length>=4&&report.some(entry=>entry.status==='EXECUTADO'))break;await wait(100)}
+  if(!report.some(entry=>entry.status==='EXECUTADO'))console.error('Report entries for this run: '+JSON.stringify(report.map(entry=>({status:entry.status,occurrenceId:entry.occurrenceId}))));
   assert.equal(report.filter(entry=>entry.status==='PULADO_POR_ERRO').length,4);assert.equal(report.filter(entry=>entry.status==='EXECUTADO').length,1);
   assert.equal(report[0].contentCode,'006');assert.equal(report[0].contentName,'CORRUPTO');assert(report[1].errorReason);assert(report[2].errorReason.includes('antes do OUT'));assert(report[3].errorReason.includes('Sem novos quadros'));assert(report.filter(entry=>entry.status==='PULADO_POR_ERRO').every(entry=>entry.nextContent));
   console.log('CORRUPT CONTINGENCY: unreadable header, damaged H.264 packet, silent premature EOF and SIGSTOP decoder stall skipped automatically; reasons, codes/names and actual successors persisted');
