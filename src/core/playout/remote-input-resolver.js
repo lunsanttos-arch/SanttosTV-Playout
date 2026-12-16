@@ -327,7 +327,6 @@ async function resolveRemoteInput(
 
 module.exports = {
     dailymotionVideoId,
-    chooseDailymotionSource,
     resolveDailymotionInput,
     resolveRemoteInput
 };

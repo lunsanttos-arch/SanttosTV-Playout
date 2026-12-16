@@ -1,6 +1,6 @@
 import { clipSeconds } from '../scheduling/broadcast-schedule.mjs';
 
-export function secondsUntilInputClock(endTime, now = new Date()) {
+function secondsUntilInputClock(endTime, now = new Date()) {
     const [hours, minutes, seconds = 0] = endTime.split(':').map(Number);
     const end = new Date(now);end.setHours(hours, minutes, seconds, 0);
     if (end <= now) end.setDate(end.getDate() + 1);

@@ -4,9 +4,16 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const os = require("node:os");
+const net = require("node:net");
 const { Readable } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
 const { buildMediaUrl, serveImportedVideo } = require('../media/media-protocol');
+
+const MAX_BODY_BYTES = 1024 * 1024;
+const LOGIN_WINDOW_MS = 60000;
+const LOGIN_ATTEMPTS_PER_ADDRESS = 10;
+// A six-digit PIN must not be brute-forced by spreading guesses across LAN addresses.
+const LOGIN_ATTEMPTS_TOTAL = 30;
 
 class SchedulingWebController {
     constructor({ distFolder, getMedia, getRundown, saveRundown, getCategories = () => [], getWeekly, saveWeekly, renderPdf, resolveWatchSource, getAnalysisStatus = () => ({queued:0,running:null,completed:0,active:null,queue:[]}), getWebInputs = () => [], commit = async () => {}, port = 8787 }) {
@@ -32,12 +39,34 @@ class SchedulingWebController {
         return this.status();
     }
     async body(req) {
-        let body = "";
+        // Collect raw bytes so multibyte UTF-8 characters split across chunks stay intact.
+        const chunks = [];
+        let size = 0;
         for await (const chunk of req) {
-            body += chunk;
-            if (Buffer.byteLength(body) > 1024 * 1024) throw new Error("Programação muito grande.");
+            size += chunk.length;
+            if (size > MAX_BODY_BYTES) throw new Error("Programação muito grande.");
+            chunks.push(chunk);
         }
-        return JSON.parse(body || "{}");
+        return JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+    }
+    isAllowedHost(hostHeader) {
+        // Only IP literals and this machine's own names: a DNS-rebinding page
+        // served under an attacker domain never reaches the API.
+        let hostname;
+        try { hostname = new URL(`http://${hostHeader}`).hostname.toLowerCase(); } catch { return false; }
+        const bare = hostname.replace(/^\[|\]$/g, "");
+        if (net.isIP(bare)) return true;
+        const machine = os.hostname().toLowerCase();
+        return ["localhost", machine, `${machine}.local`].includes(hostname);
+    }
+    isRateLimited(address) {
+        const now = Date.now();
+        for (const [key, entry] of this.attempts) if (now - entry.since > LOGIN_WINDOW_MS) this.attempts.delete(key);
+        const total = [...this.attempts.values()].reduce((sum, entry) => sum + entry.count, 0);
+        const limit = this.attempts.get(address) || { count: 0, since: now };
+        this.attempts.set(address, limit);
+        limit.count++;
+        return limit.count > LOGIN_ATTEMPTS_PER_ADDRESS || total >= LOGIN_ATTEMPTS_TOTAL;
     }
     async handle(req, res) {
         res.setHeader("X-Content-Type-Options", "nosniff");
@@ -45,14 +74,11 @@ class SchedulingWebController {
         res.setHeader("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'");
         const parsed = new URL(req.url, "http://127.0.0.1");
         const send = (code, data) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(data)); };
+        if (!this.isAllowedHost(req.headers.host)) return send(421, { error: "Endereço não autorizado." });
         const origin = req.headers.origin;
         if (origin && origin !== `http://${req.headers.host}`) return send(403, { error: "Origem não autorizada." });
         if (parsed.pathname === "/api/login" && req.method === "POST") {
-            const address = req.socket.remoteAddress;
-            const limit = this.attempts.get(address) || { count: 0, since: Date.now() };
-            if (Date.now() - limit.since > 60000) { limit.count = 0; limit.since = Date.now(); }
-            this.attempts.set(address, limit);
-            if (++limit.count > 10) return send(429, { error: "Aguarde um minuto para tentar novamente." });
+            if (this.isRateLimited(req.socket.remoteAddress)) return send(429, { error: "Aguarde um minuto para tentar novamente." });
             const input = String((await this.body(req)).pin || "");
             if (!/^\d{6}$/.test(input) || !crypto.timingSafeEqual(Buffer.from(input), Buffer.from(this.pin))) {
                 return send(401, { error: "Código de acesso inválido." });
@@ -146,7 +172,7 @@ class SchedulingWebController {
     }
     stop() {
         this.server?.close(); this.server?.closeAllConnections(); this.server = null;
-        this.sessions.clear(); this.pin = "";
+        this.sessions.clear(); this.attempts.clear(); this.pin = "";
     }
 }
 module.exports = { SchedulingWebController };

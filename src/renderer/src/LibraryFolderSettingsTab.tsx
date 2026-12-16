@@ -39,7 +39,7 @@ export default function LibraryFolderSettingsTab() {
     ) {
         try {
             const result =
-                await (window as any)
+                await window
                     .santtosAPI
                     .selectLibraryFolder();
 
@@ -49,6 +49,7 @@ export default function LibraryFolderSettingsTab() {
             ) {
                 return;
             }
+            const folderPath = result.folderPath;
 
             setCategories(
                 (current) =>
@@ -57,8 +58,7 @@ export default function LibraryFolderSettingsTab() {
                             item.id === id
                                 ? {
                                       ...item,
-                                      folderPath:
-                                          result.folderPath
+                                      folderPath
                                   }
                                 : item
                     )
@@ -109,7 +109,7 @@ export default function LibraryFolderSettingsTab() {
 
         try {
             const result =
-                await (window as any)
+                await window
                     .santtosAPI
                     .selectLibraryFolder();
 
@@ -124,11 +124,10 @@ export default function LibraryFolderSettingsTab() {
                 );
                 return;
             }
+            const folderPath = result.folderPath;
 
             const normalized =
-                String(
-                    result.folderPath
-                )
+                folderPath
                     .replace(
                         /\\/g,
                         "/"
@@ -174,10 +173,9 @@ export default function LibraryFolderSettingsTab() {
                         id,
                         name:
                             folderNameFromPath(
-                                result.folderPath
+                                folderPath
                             ),
-                        folderPath:
-                            result.folderPath,
+                        folderPath,
                         builtIn: false
                     }
                 ]
@@ -212,7 +210,7 @@ export default function LibraryFolderSettingsTab() {
 
         try {
             const result =
-                await (window as any)
+                await window
                     .santtosAPI
                     .saveLibraryCategories(
                         categories

@@ -128,6 +128,5 @@ async function checkMediaDecode(
 }
 
 module.exports = {
-    checkMediaDecode,
-    runDecodeProbe
+    checkMediaDecode
 };

@@ -100,17 +100,8 @@ export default function WatermarkSettingsTab() {
         useState("");
 
     useEffect(() => {
-        const api = (window as any).santtosAPI;
-
-        if (!api?.getSettings) {
-            setStatus(
-                "API de configurações indisponível."
-            );
-            return;
-        }
-
-        api.getSettings()
-            .then((settings: any) => {
+        window.santtosAPI.getSettings()
+            .then((settings) => {
                 setDraft(
                     normalizeWatermarkStyle(
                         settings?.watermarkStyle
@@ -136,20 +127,8 @@ export default function WatermarkSettingsTab() {
             };
         }
 
-        const api = (window as any).santtosAPI;
-
-        if (!api?.getWatermarkPreview) {
-            setPreviewUrl("");
-            setStatus(
-                "Preview da marca d'água indisponível nesta versão."
-            );
-            return () => {
-                cancelled = true;
-            };
-        }
-
-        api.getWatermarkPreview(draft.filePath)
-            .then((result: any) => {
+        window.santtosAPI.getWatermarkPreview(draft.filePath)
+            .then((result) => {
                 if (cancelled) {
                     return;
                 }
@@ -206,17 +185,8 @@ export default function WatermarkSettingsTab() {
 
     async function chooseFile() {
         try {
-            const api = (window as any).santtosAPI;
-
-            if (!api?.selectWatermark) {
-                setStatus(
-                    "Seletor de marca d'água indisponível."
-                );
-                return;
-            }
-
             const result =
-                await api.selectWatermark();
+                await window.santtosAPI.selectWatermark();
 
             if (!result?.ok) {
                 if (!result?.canceled) {
@@ -253,16 +223,8 @@ export default function WatermarkSettingsTab() {
         setIsSaving(true);
 
         try {
-            const api = (window as any).santtosAPI;
-
-            if (!api?.saveWatermarkStyle) {
-                throw new Error(
-                    "API de salvamento indisponível."
-                );
-            }
-
             const result =
-                await api.saveWatermarkStyle(
+                await window.santtosAPI.saveWatermarkStyle(
                     normalizeWatermarkStyle(draft)
                 );
 

@@ -1,5 +1,5 @@
 "use strict";
-const handlers = new Map(), listeners = new Map(), pending = new Map();
+const handlers = new Map(), pending = new Map();
 let config, sequence = 0;
 const port = process.parentPort;
 function send(message) { port.postMessage(message); }
@@ -64,10 +64,9 @@ function receive(message) {
         }
         credits.set(message.channel, Math.max(0, (credits.get(message.channel) || 0) - 1));
     }
-    if (message.type === "notify") listeners.get(message.channel)?.({}, ...message.args);
 }
 const dialog = Object.fromEntries(["showOpenDialog", "showSaveDialog", "showMessageBox"].map(action =>
     [action, (...args) => hostCall(action, args.at(-1))]));
 module.exports = { initialize, invoke, receive, send, hostCall, hostEvents, handlers,
-    ipcMain: { handle: (channel, handler) => handlers.set(channel, handler), on: (channel, handler) => listeners.set(channel, handler) },
+    ipcMain: { handle: (channel, handler) => handlers.set(channel, handler) },
     dialog, shell: { openPath: file => hostCall("openPath", { file }) }, BrowserWindow: {}, protocol: {}, session: {} };

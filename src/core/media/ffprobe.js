@@ -723,8 +723,5 @@ function normalizeCodec(codecName) {
 
 module.exports = {
     probeMedia,
-    parseProbeResult,
-    chooseBestVideoStream,
-    choosePrimaryAudioStream,
     runProbe
 };

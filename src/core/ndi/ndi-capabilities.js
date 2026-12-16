@@ -78,4 +78,4 @@ if (require.main === module) {
     }
 }
 
-module.exports = { checkNdiRuntime, CAPS };
+module.exports = { checkNdiRuntime };

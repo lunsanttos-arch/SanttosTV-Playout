@@ -471,8 +471,5 @@ async function createRemoteHlsProxy(
 }
 
 module.exports = {
-    parseCookieHeader,
-    mergeSetCookies,
-    rewriteManifest,
     createRemoteHlsProxy
 };

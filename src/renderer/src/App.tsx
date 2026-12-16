@@ -11,8 +11,10 @@ import {
 import type { CSSProperties } from "react";
 import LibraryWatchDialog from "./LibraryWatchDialog";
 import BroadcastSettingsPanel from "./BroadcastSettingsPanel";
+import type { OutputSettings } from "./BroadcastSettingsPanel";
 import OpecSchedulerPanel from "./OpecSchedulerPanel";
 import WebInputsPanel from "./WebInputsPanel";
+import type { WebInput } from "./WebInputsPanel";
 import ProgramAudioMeters from "./ProgramAudioMeters";
 import NativeProgramPreview from "./NativeProgramPreview";
 import TimelineHashtagInput from "./TimelineHashtagInput";
@@ -125,6 +127,7 @@ interface AppSettings {
     watermarkStyle: WatermarkStyle;
     hashtagStyle: HashtagStyle;
     exhibitionStyle: ExhibitionStyle;
+    output?: OutputSettings;
 }
 
 interface ImportResult {
@@ -404,13 +407,13 @@ declare global {
             saveWebInput: (input: unknown) => Promise<{
                 ok: boolean;
                 input?: unknown;
-                inputs?: any[];
+                inputs?: WebInput[];
                 error?: string;
             }>;
             removeWebInput: (id: string) => Promise<{
                 ok: boolean;
                 removed?: boolean;
-                inputs?: any[];
+                inputs?: WebInput[];
                 error?: string;
             }>;
             getControllerStatus: () => Promise<{ enabled: boolean; addresses: string[]; pin: string; port: number }>;
@@ -424,6 +427,17 @@ declare global {
                 timelineItems: MediaItem[]
             ) => Promise<MediaItem[]>;
             getSettings: () => Promise<AppSettings>;
+            saveOutputSettings: (output: OutputSettings) => Promise<
+                { ok: true; output: OutputSettings; pendingProfile?: boolean } | { ok: false; error?: string }
+            >;
+            selectWatermark: () => Promise<{
+                ok: boolean;
+                canceled?: boolean;
+                error?: string;
+                filePath?: string;
+                image?: { width: number; height: number };
+            }>;
+            saveWatermarkStyle: (style: WatermarkStyle) => Promise<{ ok: boolean; error?: string; watermarkStyle?: WatermarkStyle }>;
             saveHashtagStyle: (
                 style: HashtagStyle
             ) => Promise<SaveHashtagStyleResult>;
@@ -586,9 +600,6 @@ declare global {
                 folder?: string;
                 error?: string;
             }>;
-            sendNdiFrame: (
-                frameData: Uint8Array
-            ) => void;
             getMediaFileUrl: (
                 filePath: string
             ) => string;

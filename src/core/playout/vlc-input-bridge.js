@@ -475,7 +475,6 @@ module.exports = {
     candidateVlcPaths,
     findVlcPath,
     selectInputEngine,
-    reserveUdpPort,
     vlcSout,
     buildVlcArgs,
     udpInputUrl,
