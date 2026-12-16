@@ -63,8 +63,9 @@ async function evaluate(expression) {
         // Durable publication: the candidate is written first and activated only after the ACK,
         // so a disk failure rejects the apply and PROGRAM keeps the previous queue.
         const candidate = { ...item, id: "persistence-candidate" };
-        const applyFailed = await evaluate(`window.santtosAPI.applyNativeRundown(${JSON.stringify([candidate])}).then(() => ({ rejected: false }), error => ({ rejected: true, message: String(error?.message || error) }))`);
-        assert.equal(applyFailed.rejected, true, "Applying must not claim success without durable persistence");
+        const applyFailed = await evaluate(`window.santtosAPI.applyNativeRundown(${JSON.stringify([candidate])}).then(result => ({ rejected: result?.ok === false && result.applied === false && result.persisted === false, message: result?.error, result }), error => ({ rejected: true, message: String(error?.message || error) }))`);
+        // Rejected publication (listener) or refused before running (store already failed): never applied.
+        assert.equal(applyFailed.rejected, true, "Applying must not claim success without durable persistence: " + JSON.stringify(applyFailed.result));
         assert(applyFailed.message, "The operator must see why the apply failed");
         const queueAfterFailure = await evaluate("window.santtosAPI.getTimeline()");
         assert.deepEqual(queueAfterFailure.map(entry => entry.id), [item.id], "A rejected publication must not activate the candidate queue");

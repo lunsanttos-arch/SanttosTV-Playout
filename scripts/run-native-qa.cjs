@@ -49,6 +49,10 @@ if(process.argv.includes('--service-recovery-only')){
  await run('test-native-service-recovery.cjs',{SANTTOS_QA_USERDATA:path.join(config,'santtos-tv-playout')});await connect();await evaluate('window.santtosAPI.stopNdiFile()');await evaluate('window.close()').catch(()=>{});
  console.log('PROGRAM service restart, checkpoint and interrupted report integration passed.');return;
 }
+if(process.argv.includes('--persistence-only')){
+ await run('test-native-persistence.cjs',{SANTTOS_QA_USERDATA:path.join(config,'santtos-tv-playout')});await connect();await evaluate('window.santtosAPI.stopNdiFile()');await evaluate('window.close()').catch(()=>{});
+ console.log('Native persistence fault integration passed.');return;
+}
 if(process.argv.includes('--monitor-only')){
  await run('test-native-monitor-sync.cjs');await connect();await evaluate('window.santtosAPI.stopNdiFile()');await evaluate('window.close()').catch(()=>{});
  console.log('Local monitor stall/recovery synchronization integration passed.');return;

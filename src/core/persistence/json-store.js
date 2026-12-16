@@ -103,7 +103,11 @@ class JsonStore {
         this.pump(); return waiter.promise;
     }
     async retry() {
-        if (!this.error) return this.flush();
+        if (!this.error) {
+            // A batch sent before the disk recovered can still fail; that failure
+            // marks the store, so rebuild once instead of reporting a stale error.
+            try { return await this.flush(); } catch (error) { if (!this.error) throw error; }
+        }
         await this.termination;
         if (!this.error) return this.flush();
         // Rebuild from the authoritative model, including any mutation attempted

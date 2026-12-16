@@ -3,6 +3,7 @@ const { app, BrowserWindow, ipcMain, dialog, shell, protocol, session, hostCall,
 const path = require("path");
 const fs = require("fs");
 const { flushPersistence, closePersistence, persistenceStatus } = require("../core/persistence/json-store");
+const { createTrustedHandler } = require("./durable-ipc");
 const { fileURLToPath } = require("url");
 const { MEDIA_SCHEME, serveImportedVideo } = require("../core/media/media-protocol");
 const { preparePreviewProxy, cancelActivePreviews } = require("../core/media/preview-proxy");
@@ -173,27 +174,11 @@ const durableChannels = new Set([
     "report:select-folder", "report:reset-folder", "report:playout-start", "report:playout-finish"
 ]);
 function registerTrustedHandle(channel, listener) {
-    ipcMain.handle(channel, async (event, ...args) => {
-
-        if (shuttingDown && durableChannels.has(channel)) throw Error("O aplicativo está concluindo as gravações.");
-        let result;
-        try {
-            if (durableChannels.has(channel) && persistenceStatus().length) await flushPersistence({ retry: true });
-            result = await listener(event, ...args);
-            if (channel.startsWith("settings:set-") && result?.ok === true) configurationRevision++;
-            if (durableChannels.has(channel) && result?.ok !== false &&
-                !(channel === "playout:apply-rundown" && result?.persisted === true)) await flushPersistence();
-            if (channel === "playout:apply-rundown" && result?.ok === true) result.persisted = true;
-            return result;
-        } catch (error) {
-            if (result && !Array.isArray(result) && Object.hasOwn(result, "ok")) {
-                if (channel === "playout:apply-rundown" && result.applied) return { ok:false, applied:true, persisted:false,
-                    error:"A fila foi atualizada em memória, mas não foi possível confirmar a gravação. Verifique o disco: " + error.message };
-                return { ok: false, error: "Não foi possível confirmar a gravação: " + error.message };
-            }
-            throw error;
-        }
-    });
+    ipcMain.handle(channel, createTrustedHandler(channel, listener, {
+        durable: durableChannels.has(channel), flush: flushPersistence, status: persistenceStatus,
+        isShuttingDown: () => shuttingDown,
+        onResult: result => { if (channel.startsWith("settings:set-") && result?.ok === true) configurationRevision++; }
+    }));
 }
 
 
